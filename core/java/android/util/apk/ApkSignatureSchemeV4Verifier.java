@@ -25,6 +25,8 @@ import static android.util.apk.ApkSigningBlockUtils.isSupportedSignatureAlgorith
 import android.annotation.Hide;
 import android.os.incremental.IncrementalManager;
 import android.os.incremental.V4Signature;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.ArrayMap;
 import android.util.Pair;
 
@@ -112,7 +114,20 @@ public class ApkSignatureSchemeV4Verifier {
                     signature.signingInfos);
 
             if (needsConsistencyCheck) {
-                final byte[] actualDigest = VerityUtils.getFsverityDigest(apk.getAbsolutePath());
+                final byte[] actualDigest;
+                try {
+                    actualDigest = VerityUtils.getFsverityDigestOrThrow(apk.getAbsolutePath());
+                } catch (ErrnoException e) {
+                    // Non-system callers (e.g. PackageInstaller previewing a staged session in
+                    // /data/app/vmdl*.tmp/) may be denied FS_IOC_MEASURE_VERITY by SELinux.
+                    // Treat permission denial as v4 unavailable so ApkSignatureVerifier falls
+                    // back to full v3/v2 verification (unless v4 is explicitly required).
+                    if (e.errno == OsConstants.EACCES || e.errno == OsConstants.EPERM) {
+                        throw new SignatureNotFoundException(
+                                "Cannot measure fs-verity for v4 verification", e);
+                    }
+                    throw new SecurityException("Failed to measure fs-verity", e);
+                }
                 if (actualDigest == null) {
                     throw new SecurityException("The APK does not have fs-verity");
                 }

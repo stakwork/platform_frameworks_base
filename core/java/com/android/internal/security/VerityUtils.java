@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.os.Build;
 import android.os.SystemProperties;
 import android.os.incremental.V4Signature;
+import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.util.Slog;
@@ -189,6 +190,25 @@ public abstract class VerityUtils {
                 Slog.e(TAG, "Failed to measure fs-verity, errno " + -retval + ": " + filePath);
             }
             return null;
+        }
+        return result;
+    }
+
+    /**
+     * Same as {@link #getFsverityDigest(String)}, but throws {@link ErrnoException} when
+     * {@code FS_IOC_MEASURE_VERITY} fails with an errno other than {@code ENODATA} (e.g.
+     * {@code EACCES} when SELinux denies the ioctl to a non-system caller).
+     */
+    public static @Nullable byte[] getFsverityDigestOrThrow(@NonNull String filePath)
+            throws ErrnoException {
+        byte[] result = new byte[HASH_SIZE_BYTES];
+        int retval = measureFsverityNative(filePath, result);
+        if (retval < 0) {
+            if (retval == -OsConstants.ENODATA) {
+                return null;
+            }
+            Slog.e(TAG, "Failed to measure fs-verity, errno " + -retval + ": " + filePath);
+            throw new ErrnoException("measureFsverity", -retval);
         }
         return result;
     }
