@@ -41,6 +41,11 @@
     <string name="config_first_party_app_source_package_name">app.grapheneos.apps</string>
     <java-symbol type="string" name="config_first_party_app_source_package_name" />
 
+    <!-- Bundled system packages permitted to self-update via PackageInstaller. -->
+    <string-array translatable="false" name="config_self_updating_system_packages">
+    </string-array>
+    <java-symbol type="array" name="config_self_updating_system_packages" />
+
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
          read additional security state permission.
          The digest should be computed over the DER encoding of the trusted certificate
