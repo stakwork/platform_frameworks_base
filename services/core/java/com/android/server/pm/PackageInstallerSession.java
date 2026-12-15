@@ -4904,7 +4904,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         if (existingPkgSetting != null && (existingPkgSetting.isSystem() || existingPkgSetting.isUpdatedSystemApp())) {
             String firstPartyInstaller = android.util.PackageUtils.getFirstPartyAppSourcePackageName(mContext);
             boolean isFirstPartyInstaller = firstPartyInstaller.equals(mInstallSource.mInitiatingPackageName);
-            if (!isFirstPartyInstaller && mInstallerUid != Process.SHELL_UID) {
+            boolean isAllowedSelfUpdater = mPackageName != null
+                    && mPackageName.equals(mInstallSource.mInitiatingPackageName)
+                    && ArrayUtils.contains(
+                            mContext.getResources().getStringArray(
+                                    R.array.config_self_updating_system_packages),
+                            mPackageName);
+            if (!isFirstPartyInstaller && !isAllowedSelfUpdater && mInstallerUid != Process.SHELL_UID) {
                 String debugSysprop = "persist.allow_unknown_system_app_updates";
                 boolean allow = Build.IS_DEBUGGABLE
                         && SystemProperties.getBoolean(debugSysprop, false);
