@@ -19,6 +19,7 @@
 #define LOG_TAG "BootAnimation"
 #define ATRACE_TAG ATRACE_TAG_GRAPHICS
 
+#include <algorithm>
 #include <filesystem>
 #include <vector>
 #include <string>
@@ -1864,13 +1865,6 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                                 static_cast<float>(frame.trimY),
                                 static_cast<float>(frame.trimWidth),
                                 static_cast<float>(frame.trimHeight));
-                    GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
-                    glEnableVertexAttribArray(positionLocation);
-                    glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
-                                          fullScreenQuadPositions);
-                    GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
-                    glEnableVertexAttribArray(uvLocation);
-                    glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
 
                     // Keep the canvas at its original size on larger displays,
                     // including a Fold's inner display. Shrink uniformly if needed.
@@ -1882,11 +1876,14 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                     const GLfloat canvasPositions[] = {
                             -canvasX, -canvasY, canvasX, -canvasY, canvasX, canvasY,
                             canvasX, canvasY, -canvasX, canvasY, -canvasX, -canvasY};
-                    // Override aPosition after QPR2's full-screen attributes are set.
-                    // Keep uDisplaySize and uImageBoundingBox in canvas coordinates.
-                    glVertexAttribPointer(glGetAttribLocation(mImageShader, "aPosition"),
-                                          2, GL_FLOAT, GL_FALSE, 0, canvasPositions);
 
+                    GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
+                    glEnableVertexAttribArray(positionLocation);
+                    glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
+                                          canvasPositions);
+                    GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
+                    glEnableVertexAttribArray(uvLocation);
+                    glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
                     glEnable(GL_BLEND);
                     glDrawArrays(GL_TRIANGLES, 0, 6);
                     glDisable(GL_BLEND);

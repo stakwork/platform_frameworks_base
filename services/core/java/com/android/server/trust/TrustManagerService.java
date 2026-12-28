@@ -85,6 +85,7 @@ import android.view.WindowManagerGlobal;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.ext.KeyguardGc;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.policy.IDeviceLockedStateListener;
 import com.android.internal.util.DumpUtils;
@@ -1159,7 +1160,11 @@ public class TrustManagerService extends SystemService {
             for (int profileHandle : mUserManager.getEnabledProfileIds(userId)) {
                 if (mLockPatternUtils.isProfileWithUnifiedChallenge(profileHandle)) {
                     notifyKeystoreOfDeviceLockState(profileHandle, locked);
+                    notifyDeviceLockedListenersForUser(profileHandle, locked);
                 }
+            }
+            if (locked) {
+                KeyguardGc.schedule(mContext);
             }
         }
     }
@@ -1984,14 +1989,17 @@ public class TrustManagerService extends SystemService {
         @EnforcePermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
         @Override
         public void registerDeviceLockedStateListener(IDeviceLockedStateListener listener,
-                int deviceId) {
+                int userId, int deviceId) {
             super.registerDeviceLockedStateListener_enforcePermission();
             if (deviceId != Context.DEVICE_ID_DEFAULT) {
                 // Virtual devices are considered insecure.
                 return;
             }
-            mDeviceLockedStateListeners.register(listener,
-                    Integer.valueOf(UserHandle.getUserId(Binder.getCallingUid())));
+            // The user can differ from the caller's user, same as in isDeviceLocked().
+            userId = ActivityManager.handleIncomingUser(getCallingPid(), getCallingUid(), userId,
+                    false /* allowAll */, true /* requireFull */,
+                    "registerDeviceLockedStateListener", null);
+            mDeviceLockedStateListeners.register(listener, Integer.valueOf(userId));
         }
 
         @EnforcePermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)

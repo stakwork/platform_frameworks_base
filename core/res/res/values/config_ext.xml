@@ -63,4 +63,19 @@
     <bool name="setting_default_allow_clipboard_read">true</bool>
     <java-symbol type="bool" name="setting_default_allow_clipboard_read" />
 
+    <!-- Use the Qualcomm RIL tunnel for carrier modem settings and Wi-Fi call NR SA control. -->
+    <bool name="config_use_qcom_radio_tunnel">false</bool>
+    <java-symbol type="bool" name="config_use_qcom_radio_tunnel" />
+
+    <bool name="config_use_moto_charge_limit">false</bool>
+    <java-symbol type="bool" name="config_use_moto_charge_limit" />
+
+    <bool name="config_allow_moto_camera_hidden_apis">false</bool>
+    <java-symbol type="bool" name="config_allow_moto_camera_hidden_apis" />
+
+    <!-- On devices without sys.erase_secure_element, overwrite all Weaver slots
+         during a duress wipe. Ordinary factory resets must preserve FRP. -->
+    <bool name="config_duress_wipe_weaver_slots">false</bool>
+    <java-symbol type="bool" name="config_duress_wipe_weaver_slots" />
+
 </resources>
